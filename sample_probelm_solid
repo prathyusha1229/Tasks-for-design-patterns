@@ -1,0 +1,8 @@
+class NotificationService:
+    def send(self, type, message):
+        if type == "email":
+            print(f"Sending email: {message}")
+        elif type == "sms":
+            print(f"Sending SMS: {message}")
+        elif type == "slack":
+            print(f"Sending Slack message: {message}")
