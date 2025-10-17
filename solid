@@ -1,0 +1,86 @@
+from typing import Protocol, Dict
+
+
+class Notifier(Protocol):
+    """Abstraction for a notification sender.
+
+    Principle: Dependency Inversion (DIP)
+    - Higher-level modules should depend on abstractions, not concrete implementations.
+    - We use a Protocol so `NotificationService` can depend on `Notifier` instead of concrete classes.
+    """
+
+    def send(self, message: str) -> None:
+        ...
+
+
+class EmailNotifier:
+    # Principle: Single Responsibility (SRP)
+    # - This class has a single reason to change: the email sending behavior.
+    # Principle: Liskov Substitution (LSP)
+    # - It can be used wherever `Notifier` is expected.
+    def send(self, message: str) -> None:
+        print(f"Sending email: {message}")
+
+
+class SMSNotifier:
+    # Principle: Single Responsibility (SRP)
+    # - Responsible only for SMS sending logic.
+    # Principle: Liskov Substitution (LSP)
+    # - Conforms to the Notifier interface.
+    def send(self, message: str) -> None:
+        print(f"Sending SMS: {message}")
+
+
+class SlackNotifier:
+    # Principle: Single Responsibility (SRP)
+    # - Responsible only for Slack message sending logic.
+    # Principle: Liskov Substitution (LSP)
+    # - Conforms to the Notifier interface.
+    def send(self, message: str) -> None:
+        print(f"Sending Slack message: {message}")
+
+
+class NotificationService:
+    """High-level service that depends on Notifier abstractions.
+
+    This follows SOLID:
+    - SRP: NotificationService coordinates notifiers but doesn't implement channel-specific logic.
+    - OCP: New notifier types can be added without modifying this class (open for extension).
+    - LSP: Concrete notifiers implement the Notifier protocol and can substitute it.
+    - ISP: Consumers pick a channel key; they don't depend on unused methods.
+    - DIP: Depends on the Notifier abstraction rather than concrete implementations.
+    """
+
+    def __init__(self, notifiers: Dict[str, Notifier]) -> None:
+        # Principle: Dependency Inversion (DIP)
+        # - Accepts abstractions (notifiers) via constructor injection to avoid depending on concrete classes.
+        self._notifiers = notifiers
+
+    def send(self, channel: str, message: str) -> None:
+        # Principle: Single Responsibility (SRP)
+        # - This method's responsibility is routing to the correct notifier.
+        notifier = self._notifiers.get(channel)
+        if notifier is None:
+            # Principle: Interface Segregation (ISP) / Robustness
+            # - We explicitly fail when a requested channel is not registered rather than silently ignoring it.
+            raise ValueError(f"Unknown notification channel: {channel}")
+        # Principle: Liskov Substitution (LSP)
+        # - We can call `send` on the notifier because it conforms to the Notifier protocol.
+        notifier.send(message)
+
+
+if __name__ == "__main__":
+    # simple usage example (keeps file self-contained)
+    notifiers: Dict[str, Notifier] = {
+        "email": EmailNotifier(),
+        "sms": SMSNotifier(),
+        "slack": SlackNotifier(),
+    }
+
+    svc = NotificationService(notifiers)
+    svc.send("email", "Hello via email")
+    svc.send("sms", "Hello via SMS")
+    svc.send("slack", "Hello via Slack")
+
+
+
